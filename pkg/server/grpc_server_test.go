@@ -1350,3 +1350,253 @@ func TestGRPCWatchEventPeerDisconnectReason(t *testing.T) {
 		})
 	}
 }
+
+// TestGRPCWatchEventFamily checks that WatchEvent sends only the paths of the
+// address families requested by the filters, and every family when none is
+// requested.
+func TestGRPCWatchEventFamily(t *testing.T) {
+	s := NewBgpServer()
+	go s.Serve()
+	defer s.Stop()
+
+	err := s.StartBgp(context.Background(), &api.StartBgpRequest{
+		Global: &api.Global{
+			Asn:        1,
+			RouterId:   "1.1.1.1",
+			ListenPort: -1,
+		},
+	})
+	require.NoError(t, err)
+
+	origin := bgp.NewPathAttributeOrigin(0)
+
+	prefix4, err := bgp.NewIPAddrPrefix(netip.MustParsePrefix("10.1.0.0/24"))
+	require.NoError(t, err)
+	nexthop4, err := bgp.NewPathAttributeNextHop(netip.MustParseAddr("10.0.0.1"))
+	require.NoError(t, err)
+	_, err = s.AddPath(apiutil.AddPathRequest{
+		Paths: []*apiutil.Path{mustApi2apiutilPath(&api.Path{
+			Family: &api.Family{Afi: api.Family_AFI_IP, Safi: api.Family_SAFI_UNICAST},
+			Nlri:   nlri(prefix4),
+			Pattrs: attrs([]bgp.PathAttributeInterface{origin, nexthop4}),
+		})},
+	})
+	require.NoError(t, err)
+
+	prefix6, err := bgp.NewIPAddrPrefix(netip.MustParsePrefix("2001:db8::/32"))
+	require.NoError(t, err)
+	reach6, err := bgp.NewPathAttributeMpReachNLRI(bgp.RF_IPv6_UC, []bgp.PathNLRI{{NLRI: prefix6}}, netip.MustParseAddr("2001:db8::1"))
+	require.NoError(t, err)
+	_, err = s.AddPath(apiutil.AddPathRequest{
+		Paths: []*apiutil.Path{mustApi2apiutilPath(&api.Path{
+			Family: &api.Family{Afi: api.Family_AFI_IP6, Safi: api.Family_SAFI_UNICAST},
+			Nlri:   nlri(prefix6),
+			Pattrs: attrs([]bgp.PathAttributeInterface{origin, reach6}),
+		})},
+	})
+	require.NoError(t, err)
+
+	ipv4 := &api.Family{Afi: api.Family_AFI_IP, Safi: api.Family_SAFI_UNICAST}
+	ipv6 := &api.Family{Afi: api.Family_AFI_IP6, Safi: api.Family_SAFI_UNICAST}
+	tests := []struct {
+		name string
+		// One filter per element, nil for a filter without a family.
+		families []*api.Family
+		want     []string
+	}{
+		{
+			name:     "every family",
+			families: []*api.Family{nil},
+			want:     []string{"10.1.0.0/24", "2001:db8::/32"},
+		},
+		{
+			name:     "unspecified family",
+			families: []*api.Family{{}},
+			want:     []string{"10.1.0.0/24", "2001:db8::/32"},
+		},
+		{
+			name:     "ipv4 only",
+			families: []*api.Family{ipv4},
+			want:     []string{"10.1.0.0/24"},
+		},
+		{
+			name:     "ipv6 only",
+			families: []*api.Family{ipv6},
+			want:     []string{"2001:db8::/32"},
+		},
+		{
+			name:     "filters add up",
+			families: []*api.Family{ipv4, ipv6},
+			want:     []string{"10.1.0.0/24", "2001:db8::/32"},
+		},
+		{
+			name:     "a filter without a family after one with",
+			families: []*api.Family{ipv4, nil},
+			want:     []string{"10.1.0.0/24", "2001:db8::/32"},
+		},
+		{
+			name:     "a filter with a family after one without",
+			families: []*api.Family{nil, ipv4},
+			want:     []string{"10.1.0.0/24", "2001:db8::/32"},
+		},
+	}
+	apiServer := &server{bgpServer: s}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			filters := make([]*api.WatchEventRequest_Table_Filter, 0, len(tt.families))
+			for _, family := range tt.families {
+				filters = append(filters, &api.WatchEventRequest_Table_Filter{
+					Type:   api.WatchEventRequest_Table_Filter_TYPE_BEST,
+					Init:   true,
+					Family: family,
+				})
+			}
+			responses := make(chan *api.WatchEventResponse, 16)
+			err := apiServer.watchEvent(ctx, &api.WatchEventRequest{
+				Table: &api.WatchEventRequest_Table{Filters: filters},
+			}, func(r *api.WatchEventResponse, _ time.Time) {
+				responses <- r
+			})
+			require.NoError(t, err)
+
+			got := make([]string, 0, len(tt.want))
+			timeout := time.After(5 * time.Second)
+			for len(got) < len(tt.want) {
+				select {
+				case r := <-responses:
+					for _, p := range r.GetTable().GetPaths() {
+						n, err := apiutil.GetNativeNlri(p)
+						require.NoError(t, err)
+						got = append(got, n.String())
+					}
+				case <-timeout:
+					t.Fatalf("timed out waiting for %v, got %v", tt.want, got)
+				}
+			}
+			assert.ElementsMatch(t, tt.want, got)
+
+			// The initial dump is a single event.
+			select {
+			case r := <-responses:
+				t.Fatalf("unexpected extra event: %v", r)
+			case <-time.After(200 * time.Millisecond):
+			}
+		})
+	}
+
+	// Updates: an event keeps only the paths of the requested family and is
+	// still sent when none is left.
+	t.Run("ipv4 only, updates", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		responses := make(chan *api.WatchEventResponse, 16)
+		err := apiServer.watchEvent(ctx, &api.WatchEventRequest{
+			Table: &api.WatchEventRequest_Table{
+				Filters: []*api.WatchEventRequest_Table_Filter{{
+					Type:   api.WatchEventRequest_Table_Filter_TYPE_BEST,
+					Family: ipv4,
+				}},
+			},
+		}, func(r *api.WatchEventResponse, _ time.Time) {
+			responses <- r
+		})
+		require.NoError(t, err)
+
+		recv := func() []*api.Path {
+			select {
+			case r := <-responses:
+				return r.GetTable().GetPaths()
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for an event")
+				return nil
+			}
+		}
+
+		prefix6, err := bgp.NewIPAddrPrefix(netip.MustParsePrefix("2001:db8:1::/48"))
+		require.NoError(t, err)
+		reach6, err := bgp.NewPathAttributeMpReachNLRI(bgp.RF_IPv6_UC, []bgp.PathNLRI{{NLRI: prefix6}}, netip.MustParseAddr("2001:db8::1"))
+		require.NoError(t, err)
+		_, err = s.AddPath(apiutil.AddPathRequest{
+			Paths: []*apiutil.Path{mustApi2apiutilPath(&api.Path{
+				Family: &api.Family{Afi: api.Family_AFI_IP6, Safi: api.Family_SAFI_UNICAST},
+				Nlri:   nlri(prefix6),
+				Pattrs: attrs([]bgp.PathAttributeInterface{origin, reach6}),
+			})},
+		})
+		require.NoError(t, err)
+		assert.Empty(t, recv())
+
+		prefix4, err := bgp.NewIPAddrPrefix(netip.MustParsePrefix("10.2.0.0/24"))
+		require.NoError(t, err)
+		_, err = s.AddPath(apiutil.AddPathRequest{
+			Paths: []*apiutil.Path{mustApi2apiutilPath(&api.Path{
+				Family: &api.Family{Afi: api.Family_AFI_IP, Safi: api.Family_SAFI_UNICAST},
+				Nlri:   nlri(prefix4),
+				Pattrs: attrs([]bgp.PathAttributeInterface{origin, nexthop4}),
+			})},
+		})
+		require.NoError(t, err)
+		paths := recv()
+		require.Len(t, paths, 1)
+		n, err := apiutil.GetNativeNlri(paths[0])
+		require.NoError(t, err)
+		assert.Equal(t, "10.2.0.0/24", n.String())
+	})
+
+	adjInAndPostPolicy := []struct {
+		name       string
+		adjIn      []*api.Family
+		postPolicy []*api.Family
+		want       codes.Code
+	}{
+		{
+			name:       "same families",
+			adjIn:      []*api.Family{ipv4, ipv6},
+			postPolicy: []*api.Family{ipv6, ipv4},
+			want:       codes.OK,
+		},
+		{
+			name:       "nil and unspecified mean every family",
+			adjIn:      []*api.Family{nil},
+			postPolicy: []*api.Family{{}},
+			want:       codes.OK,
+		},
+		{
+			name:       "different families",
+			adjIn:      []*api.Family{ipv4},
+			postPolicy: []*api.Family{ipv6},
+			want:       codes.InvalidArgument,
+		},
+		{
+			name:       "one family and every family",
+			adjIn:      []*api.Family{ipv4},
+			postPolicy: []*api.Family{nil},
+			want:       codes.InvalidArgument,
+		},
+	}
+	for _, tt := range adjInAndPostPolicy {
+		t.Run("adj-in and post-policy, "+tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			filters := make([]*api.WatchEventRequest_Table_Filter, 0, len(tt.adjIn)+len(tt.postPolicy))
+			for _, family := range tt.adjIn {
+				filters = append(filters, &api.WatchEventRequest_Table_Filter{
+					Type:   api.WatchEventRequest_Table_Filter_TYPE_ADJIN,
+					Family: family,
+				})
+			}
+			for _, family := range tt.postPolicy {
+				filters = append(filters, &api.WatchEventRequest_Table_Filter{
+					Type:   api.WatchEventRequest_Table_Filter_TYPE_POST_POLICY,
+					Family: family,
+				})
+			}
+			err := apiServer.watchEvent(ctx, &api.WatchEventRequest{
+				Table: &api.WatchEventRequest_Table{Filters: filters},
+			}, func(*api.WatchEventResponse, time.Time) {})
+			assert.Equal(t, tt.want, status.Code(err))
+		})
+	}
+}

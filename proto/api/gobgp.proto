@@ -148,6 +148,8 @@ message WatchEventRequest {
       bool init = 2;
       string peer_address = 3;
       string peer_group = 4;
+      // Send only the paths of this address family. Unset means every family.
+      Family family = 5;
     }
     repeated Filter filters = 1;
   }

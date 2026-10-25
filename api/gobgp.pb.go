@@ -13634,11 +13634,13 @@ func (x *WatchEventRequest_Table) GetFilters() []*WatchEventRequest_Table_Filter
 }
 
 type WatchEventRequest_Table_Filter struct {
-	state         protoimpl.MessageState              `protogen:"open.v1"`
-	Type          WatchEventRequest_Table_Filter_Type `protobuf:"varint,1,opt,name=type,proto3,enum=api.WatchEventRequest_Table_Filter_Type" json:"type,omitempty"`
-	Init          bool                                `protobuf:"varint,2,opt,name=init,proto3" json:"init,omitempty"`
-	PeerAddress   string                              `protobuf:"bytes,3,opt,name=peer_address,json=peerAddress,proto3" json:"peer_address,omitempty"`
-	PeerGroup     string                              `protobuf:"bytes,4,opt,name=peer_group,json=peerGroup,proto3" json:"peer_group,omitempty"`
+	state       protoimpl.MessageState              `protogen:"open.v1"`
+	Type        WatchEventRequest_Table_Filter_Type `protobuf:"varint,1,opt,name=type,proto3,enum=api.WatchEventRequest_Table_Filter_Type" json:"type,omitempty"`
+	Init        bool                                `protobuf:"varint,2,opt,name=init,proto3" json:"init,omitempty"`
+	PeerAddress string                              `protobuf:"bytes,3,opt,name=peer_address,json=peerAddress,proto3" json:"peer_address,omitempty"`
+	PeerGroup   string                              `protobuf:"bytes,4,opt,name=peer_group,json=peerGroup,proto3" json:"peer_group,omitempty"`
+	// Send only the paths of this address family. Unset means every family.
+	Family        *Family `protobuf:"bytes,5,opt,name=family,proto3" json:"family,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -13699,6 +13701,13 @@ func (x *WatchEventRequest_Table_Filter) GetPeerGroup() string {
 		return x.PeerGroup
 	}
 	return ""
+}
+
+func (x *WatchEventRequest_Table_Filter) GetFamily() *Family {
+	if x != nil {
+		return x.Family
+	}
+	return nil
 }
 
 type WatchEventResponse_PeerEvent struct {
@@ -13976,21 +13985,22 @@ const file_api_gobgp_proto_rawDesc = "" +
 	"\x0fStopBgpResponse\"\x0f\n" +
 	"\rGetBgpRequest\"5\n" +
 	"\x0eGetBgpResponse\x12#\n" +
-	"\x06global\x18\x01 \x01(\v2\v.api.GlobalR\x06global\"\xe8\x03\n" +
+	"\x06global\x18\x01 \x01(\v2\v.api.GlobalR\x06global\"\x8d\x04\n" +
 	"\x11WatchEventRequest\x12/\n" +
 	"\x04peer\x18\x01 \x01(\v2\x1b.api.WatchEventRequest.PeerR\x04peer\x122\n" +
 	"\x05table\x18\x02 \x01(\v2\x1c.api.WatchEventRequest.TableR\x05table\x12\x1d\n" +
 	"\n" +
 	"batch_size\x18\x03 \x01(\rR\tbatchSize\x1a\x06\n" +
-	"\x04Peer\x1a\xc6\x02\n" +
+	"\x04Peer\x1a\xeb\x02\n" +
 	"\x05Table\x12=\n" +
-	"\afilters\x18\x01 \x03(\v2#.api.WatchEventRequest.Table.FilterR\afilters\x1a\xfd\x01\n" +
+	"\afilters\x18\x01 \x03(\v2#.api.WatchEventRequest.Table.FilterR\afilters\x1a\xa2\x02\n" +
 	"\x06Filter\x12<\n" +
 	"\x04type\x18\x01 \x01(\x0e2(.api.WatchEventRequest.Table.Filter.TypeR\x04type\x12\x12\n" +
 	"\x04init\x18\x02 \x01(\bR\x04init\x12!\n" +
 	"\fpeer_address\x18\x03 \x01(\tR\vpeerAddress\x12\x1d\n" +
 	"\n" +
-	"peer_group\x18\x04 \x01(\tR\tpeerGroup\"_\n" +
+	"peer_group\x18\x04 \x01(\tR\tpeerGroup\x12#\n" +
+	"\x06family\x18\x05 \x01(\v2\v.api.FamilyR\x06family\"_\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tTYPE_BEST\x10\x01\x12\x0e\n" +
@@ -15589,137 +15599,138 @@ var file_api_gobgp_proto_depIdxs = []int32{
 	233, // 214: api.TcpAoPeerState.keys:type_name -> api.TcpAoKeyState
 	236, // 215: api.WatchEventRequest.Table.filters:type_name -> api.WatchEventRequest.Table.Filter
 	12,  // 216: api.WatchEventRequest.Table.Filter.type:type_name -> api.WatchEventRequest.Table.Filter.Type
-	13,  // 217: api.WatchEventResponse.PeerEvent.type:type_name -> api.WatchEventResponse.PeerEvent.Type
-	140, // 218: api.WatchEventResponse.PeerEvent.peer:type_name -> api.Peer
-	138, // 219: api.WatchEventResponse.TableEvent.paths:type_name -> api.Path
-	245, // 220: api.WatchEventResponse.TableEvent.timestamp:type_name -> google.protobuf.Timestamp
-	240, // 221: api.ListBmpResponse.BmpStation.conf:type_name -> api.ListBmpResponse.BmpStation.Conf
-	241, // 222: api.ListBmpResponse.BmpStation.state:type_name -> api.ListBmpResponse.BmpStation.State
-	245, // 223: api.ListBmpResponse.BmpStation.State.uptime:type_name -> google.protobuf.Timestamp
-	245, // 224: api.ListBmpResponse.BmpStation.State.downtime:type_name -> google.protobuf.Timestamp
-	28,  // 225: api.GoBgpService.StartBgp:input_type -> api.StartBgpRequest
-	30,  // 226: api.GoBgpService.StopBgp:input_type -> api.StopBgpRequest
-	32,  // 227: api.GoBgpService.GetBgp:input_type -> api.GetBgpRequest
-	34,  // 228: api.GoBgpService.WatchEvent:input_type -> api.WatchEventRequest
-	36,  // 229: api.GoBgpService.AddPeer:input_type -> api.AddPeerRequest
-	38,  // 230: api.GoBgpService.DeletePeer:input_type -> api.DeletePeerRequest
-	40,  // 231: api.GoBgpService.ListPeer:input_type -> api.ListPeerRequest
-	42,  // 232: api.GoBgpService.UpdatePeer:input_type -> api.UpdatePeerRequest
-	44,  // 233: api.GoBgpService.ResetPeer:input_type -> api.ResetPeerRequest
-	46,  // 234: api.GoBgpService.ShutdownPeer:input_type -> api.ShutdownPeerRequest
-	48,  // 235: api.GoBgpService.EnablePeer:input_type -> api.EnablePeerRequest
-	50,  // 236: api.GoBgpService.DisablePeer:input_type -> api.DisablePeerRequest
-	52,  // 237: api.GoBgpService.AddPeerGroup:input_type -> api.AddPeerGroupRequest
-	54,  // 238: api.GoBgpService.DeletePeerGroup:input_type -> api.DeletePeerGroupRequest
-	58,  // 239: api.GoBgpService.ListPeerGroup:input_type -> api.ListPeerGroupRequest
-	56,  // 240: api.GoBgpService.UpdatePeerGroup:input_type -> api.UpdatePeerGroupRequest
-	60,  // 241: api.GoBgpService.AddDynamicNeighbor:input_type -> api.AddDynamicNeighborRequest
-	64,  // 242: api.GoBgpService.ListDynamicNeighbor:input_type -> api.ListDynamicNeighborRequest
-	62,  // 243: api.GoBgpService.DeleteDynamicNeighbor:input_type -> api.DeleteDynamicNeighborRequest
-	66,  // 244: api.GoBgpService.AddPath:input_type -> api.AddPathRequest
-	68,  // 245: api.GoBgpService.DeletePath:input_type -> api.DeletePathRequest
-	71,  // 246: api.GoBgpService.ListPath:input_type -> api.ListPathRequest
-	73,  // 247: api.GoBgpService.AddPathStream:input_type -> api.AddPathStreamRequest
-	75,  // 248: api.GoBgpService.GetTable:input_type -> api.GetTableRequest
-	77,  // 249: api.GoBgpService.AddVrf:input_type -> api.AddVrfRequest
-	79,  // 250: api.GoBgpService.DeleteVrf:input_type -> api.DeleteVrfRequest
-	81,  // 251: api.GoBgpService.ListVrf:input_type -> api.ListVrfRequest
-	83,  // 252: api.GoBgpService.AddPolicy:input_type -> api.AddPolicyRequest
-	85,  // 253: api.GoBgpService.DeletePolicy:input_type -> api.DeletePolicyRequest
-	87,  // 254: api.GoBgpService.ListPolicy:input_type -> api.ListPolicyRequest
-	89,  // 255: api.GoBgpService.SetPolicies:input_type -> api.SetPoliciesRequest
-	91,  // 256: api.GoBgpService.AddDefinedSet:input_type -> api.AddDefinedSetRequest
-	93,  // 257: api.GoBgpService.DeleteDefinedSet:input_type -> api.DeleteDefinedSetRequest
-	95,  // 258: api.GoBgpService.ListDefinedSet:input_type -> api.ListDefinedSetRequest
-	97,  // 259: api.GoBgpService.AddStatement:input_type -> api.AddStatementRequest
-	99,  // 260: api.GoBgpService.DeleteStatement:input_type -> api.DeleteStatementRequest
-	101, // 261: api.GoBgpService.ListStatement:input_type -> api.ListStatementRequest
-	103, // 262: api.GoBgpService.AddPolicyAssignment:input_type -> api.AddPolicyAssignmentRequest
-	105, // 263: api.GoBgpService.DeletePolicyAssignment:input_type -> api.DeletePolicyAssignmentRequest
-	107, // 264: api.GoBgpService.ListPolicyAssignment:input_type -> api.ListPolicyAssignmentRequest
-	109, // 265: api.GoBgpService.SetPolicyAssignment:input_type -> api.SetPolicyAssignmentRequest
-	111, // 266: api.GoBgpService.AddRpki:input_type -> api.AddRpkiRequest
-	113, // 267: api.GoBgpService.DeleteRpki:input_type -> api.DeleteRpkiRequest
-	115, // 268: api.GoBgpService.ListRpki:input_type -> api.ListRpkiRequest
-	117, // 269: api.GoBgpService.EnableRpki:input_type -> api.EnableRpkiRequest
-	119, // 270: api.GoBgpService.DisableRpki:input_type -> api.DisableRpkiRequest
-	121, // 271: api.GoBgpService.ResetRpki:input_type -> api.ResetRpkiRequest
-	123, // 272: api.GoBgpService.ListRpkiTable:input_type -> api.ListRpkiTableRequest
-	125, // 273: api.GoBgpService.EnableZebra:input_type -> api.EnableZebraRequest
-	127, // 274: api.GoBgpService.EnableMrt:input_type -> api.EnableMrtRequest
-	129, // 275: api.GoBgpService.DisableMrt:input_type -> api.DisableMrtRequest
-	131, // 276: api.GoBgpService.AddBmp:input_type -> api.AddBmpRequest
-	133, // 277: api.GoBgpService.DeleteBmp:input_type -> api.DeleteBmpRequest
-	135, // 278: api.GoBgpService.ListBmp:input_type -> api.ListBmpRequest
-	215, // 279: api.GoBgpService.SetLogLevel:input_type -> api.SetLogLevelRequest
-	223, // 280: api.GoBgpService.AddTcpAoKeychain:input_type -> api.AddTcpAoKeychainRequest
-	225, // 281: api.GoBgpService.UpdateTcpAoKeychain:input_type -> api.UpdateTcpAoKeychainRequest
-	227, // 282: api.GoBgpService.DeleteTcpAoKeychain:input_type -> api.DeleteTcpAoKeychainRequest
-	229, // 283: api.GoBgpService.ListTcpAoKeychain:input_type -> api.ListTcpAoKeychainRequest
-	29,  // 284: api.GoBgpService.StartBgp:output_type -> api.StartBgpResponse
-	31,  // 285: api.GoBgpService.StopBgp:output_type -> api.StopBgpResponse
-	33,  // 286: api.GoBgpService.GetBgp:output_type -> api.GetBgpResponse
-	35,  // 287: api.GoBgpService.WatchEvent:output_type -> api.WatchEventResponse
-	37,  // 288: api.GoBgpService.AddPeer:output_type -> api.AddPeerResponse
-	39,  // 289: api.GoBgpService.DeletePeer:output_type -> api.DeletePeerResponse
-	41,  // 290: api.GoBgpService.ListPeer:output_type -> api.ListPeerResponse
-	43,  // 291: api.GoBgpService.UpdatePeer:output_type -> api.UpdatePeerResponse
-	45,  // 292: api.GoBgpService.ResetPeer:output_type -> api.ResetPeerResponse
-	47,  // 293: api.GoBgpService.ShutdownPeer:output_type -> api.ShutdownPeerResponse
-	49,  // 294: api.GoBgpService.EnablePeer:output_type -> api.EnablePeerResponse
-	51,  // 295: api.GoBgpService.DisablePeer:output_type -> api.DisablePeerResponse
-	53,  // 296: api.GoBgpService.AddPeerGroup:output_type -> api.AddPeerGroupResponse
-	55,  // 297: api.GoBgpService.DeletePeerGroup:output_type -> api.DeletePeerGroupResponse
-	59,  // 298: api.GoBgpService.ListPeerGroup:output_type -> api.ListPeerGroupResponse
-	57,  // 299: api.GoBgpService.UpdatePeerGroup:output_type -> api.UpdatePeerGroupResponse
-	61,  // 300: api.GoBgpService.AddDynamicNeighbor:output_type -> api.AddDynamicNeighborResponse
-	65,  // 301: api.GoBgpService.ListDynamicNeighbor:output_type -> api.ListDynamicNeighborResponse
-	63,  // 302: api.GoBgpService.DeleteDynamicNeighbor:output_type -> api.DeleteDynamicNeighborResponse
-	67,  // 303: api.GoBgpService.AddPath:output_type -> api.AddPathResponse
-	69,  // 304: api.GoBgpService.DeletePath:output_type -> api.DeletePathResponse
-	72,  // 305: api.GoBgpService.ListPath:output_type -> api.ListPathResponse
-	74,  // 306: api.GoBgpService.AddPathStream:output_type -> api.AddPathStreamResponse
-	76,  // 307: api.GoBgpService.GetTable:output_type -> api.GetTableResponse
-	78,  // 308: api.GoBgpService.AddVrf:output_type -> api.AddVrfResponse
-	80,  // 309: api.GoBgpService.DeleteVrf:output_type -> api.DeleteVrfResponse
-	82,  // 310: api.GoBgpService.ListVrf:output_type -> api.ListVrfResponse
-	84,  // 311: api.GoBgpService.AddPolicy:output_type -> api.AddPolicyResponse
-	86,  // 312: api.GoBgpService.DeletePolicy:output_type -> api.DeletePolicyResponse
-	88,  // 313: api.GoBgpService.ListPolicy:output_type -> api.ListPolicyResponse
-	90,  // 314: api.GoBgpService.SetPolicies:output_type -> api.SetPoliciesResponse
-	92,  // 315: api.GoBgpService.AddDefinedSet:output_type -> api.AddDefinedSetResponse
-	94,  // 316: api.GoBgpService.DeleteDefinedSet:output_type -> api.DeleteDefinedSetResponse
-	96,  // 317: api.GoBgpService.ListDefinedSet:output_type -> api.ListDefinedSetResponse
-	98,  // 318: api.GoBgpService.AddStatement:output_type -> api.AddStatementResponse
-	100, // 319: api.GoBgpService.DeleteStatement:output_type -> api.DeleteStatementResponse
-	102, // 320: api.GoBgpService.ListStatement:output_type -> api.ListStatementResponse
-	104, // 321: api.GoBgpService.AddPolicyAssignment:output_type -> api.AddPolicyAssignmentResponse
-	106, // 322: api.GoBgpService.DeletePolicyAssignment:output_type -> api.DeletePolicyAssignmentResponse
-	108, // 323: api.GoBgpService.ListPolicyAssignment:output_type -> api.ListPolicyAssignmentResponse
-	110, // 324: api.GoBgpService.SetPolicyAssignment:output_type -> api.SetPolicyAssignmentResponse
-	112, // 325: api.GoBgpService.AddRpki:output_type -> api.AddRpkiResponse
-	114, // 326: api.GoBgpService.DeleteRpki:output_type -> api.DeleteRpkiResponse
-	116, // 327: api.GoBgpService.ListRpki:output_type -> api.ListRpkiResponse
-	118, // 328: api.GoBgpService.EnableRpki:output_type -> api.EnableRpkiResponse
-	120, // 329: api.GoBgpService.DisableRpki:output_type -> api.DisableRpkiResponse
-	122, // 330: api.GoBgpService.ResetRpki:output_type -> api.ResetRpkiResponse
-	124, // 331: api.GoBgpService.ListRpkiTable:output_type -> api.ListRpkiTableResponse
-	126, // 332: api.GoBgpService.EnableZebra:output_type -> api.EnableZebraResponse
-	128, // 333: api.GoBgpService.EnableMrt:output_type -> api.EnableMrtResponse
-	130, // 334: api.GoBgpService.DisableMrt:output_type -> api.DisableMrtResponse
-	132, // 335: api.GoBgpService.AddBmp:output_type -> api.AddBmpResponse
-	134, // 336: api.GoBgpService.DeleteBmp:output_type -> api.DeleteBmpResponse
-	136, // 337: api.GoBgpService.ListBmp:output_type -> api.ListBmpResponse
-	216, // 338: api.GoBgpService.SetLogLevel:output_type -> api.SetLogLevelResponse
-	224, // 339: api.GoBgpService.AddTcpAoKeychain:output_type -> api.AddTcpAoKeychainResponse
-	226, // 340: api.GoBgpService.UpdateTcpAoKeychain:output_type -> api.UpdateTcpAoKeychainResponse
-	228, // 341: api.GoBgpService.DeleteTcpAoKeychain:output_type -> api.DeleteTcpAoKeychainResponse
-	230, // 342: api.GoBgpService.ListTcpAoKeychain:output_type -> api.ListTcpAoKeychainResponse
-	284, // [284:343] is the sub-list for method output_type
-	225, // [225:284] is the sub-list for method input_type
-	225, // [225:225] is the sub-list for extension type_name
-	225, // [225:225] is the sub-list for extension extendee
-	0,   // [0:225] is the sub-list for field type_name
+	242, // 217: api.WatchEventRequest.Table.Filter.family:type_name -> api.Family
+	13,  // 218: api.WatchEventResponse.PeerEvent.type:type_name -> api.WatchEventResponse.PeerEvent.Type
+	140, // 219: api.WatchEventResponse.PeerEvent.peer:type_name -> api.Peer
+	138, // 220: api.WatchEventResponse.TableEvent.paths:type_name -> api.Path
+	245, // 221: api.WatchEventResponse.TableEvent.timestamp:type_name -> google.protobuf.Timestamp
+	240, // 222: api.ListBmpResponse.BmpStation.conf:type_name -> api.ListBmpResponse.BmpStation.Conf
+	241, // 223: api.ListBmpResponse.BmpStation.state:type_name -> api.ListBmpResponse.BmpStation.State
+	245, // 224: api.ListBmpResponse.BmpStation.State.uptime:type_name -> google.protobuf.Timestamp
+	245, // 225: api.ListBmpResponse.BmpStation.State.downtime:type_name -> google.protobuf.Timestamp
+	28,  // 226: api.GoBgpService.StartBgp:input_type -> api.StartBgpRequest
+	30,  // 227: api.GoBgpService.StopBgp:input_type -> api.StopBgpRequest
+	32,  // 228: api.GoBgpService.GetBgp:input_type -> api.GetBgpRequest
+	34,  // 229: api.GoBgpService.WatchEvent:input_type -> api.WatchEventRequest
+	36,  // 230: api.GoBgpService.AddPeer:input_type -> api.AddPeerRequest
+	38,  // 231: api.GoBgpService.DeletePeer:input_type -> api.DeletePeerRequest
+	40,  // 232: api.GoBgpService.ListPeer:input_type -> api.ListPeerRequest
+	42,  // 233: api.GoBgpService.UpdatePeer:input_type -> api.UpdatePeerRequest
+	44,  // 234: api.GoBgpService.ResetPeer:input_type -> api.ResetPeerRequest
+	46,  // 235: api.GoBgpService.ShutdownPeer:input_type -> api.ShutdownPeerRequest
+	48,  // 236: api.GoBgpService.EnablePeer:input_type -> api.EnablePeerRequest
+	50,  // 237: api.GoBgpService.DisablePeer:input_type -> api.DisablePeerRequest
+	52,  // 238: api.GoBgpService.AddPeerGroup:input_type -> api.AddPeerGroupRequest
+	54,  // 239: api.GoBgpService.DeletePeerGroup:input_type -> api.DeletePeerGroupRequest
+	58,  // 240: api.GoBgpService.ListPeerGroup:input_type -> api.ListPeerGroupRequest
+	56,  // 241: api.GoBgpService.UpdatePeerGroup:input_type -> api.UpdatePeerGroupRequest
+	60,  // 242: api.GoBgpService.AddDynamicNeighbor:input_type -> api.AddDynamicNeighborRequest
+	64,  // 243: api.GoBgpService.ListDynamicNeighbor:input_type -> api.ListDynamicNeighborRequest
+	62,  // 244: api.GoBgpService.DeleteDynamicNeighbor:input_type -> api.DeleteDynamicNeighborRequest
+	66,  // 245: api.GoBgpService.AddPath:input_type -> api.AddPathRequest
+	68,  // 246: api.GoBgpService.DeletePath:input_type -> api.DeletePathRequest
+	71,  // 247: api.GoBgpService.ListPath:input_type -> api.ListPathRequest
+	73,  // 248: api.GoBgpService.AddPathStream:input_type -> api.AddPathStreamRequest
+	75,  // 249: api.GoBgpService.GetTable:input_type -> api.GetTableRequest
+	77,  // 250: api.GoBgpService.AddVrf:input_type -> api.AddVrfRequest
+	79,  // 251: api.GoBgpService.DeleteVrf:input_type -> api.DeleteVrfRequest
+	81,  // 252: api.GoBgpService.ListVrf:input_type -> api.ListVrfRequest
+	83,  // 253: api.GoBgpService.AddPolicy:input_type -> api.AddPolicyRequest
+	85,  // 254: api.GoBgpService.DeletePolicy:input_type -> api.DeletePolicyRequest
+	87,  // 255: api.GoBgpService.ListPolicy:input_type -> api.ListPolicyRequest
+	89,  // 256: api.GoBgpService.SetPolicies:input_type -> api.SetPoliciesRequest
+	91,  // 257: api.GoBgpService.AddDefinedSet:input_type -> api.AddDefinedSetRequest
+	93,  // 258: api.GoBgpService.DeleteDefinedSet:input_type -> api.DeleteDefinedSetRequest
+	95,  // 259: api.GoBgpService.ListDefinedSet:input_type -> api.ListDefinedSetRequest
+	97,  // 260: api.GoBgpService.AddStatement:input_type -> api.AddStatementRequest
+	99,  // 261: api.GoBgpService.DeleteStatement:input_type -> api.DeleteStatementRequest
+	101, // 262: api.GoBgpService.ListStatement:input_type -> api.ListStatementRequest
+	103, // 263: api.GoBgpService.AddPolicyAssignment:input_type -> api.AddPolicyAssignmentRequest
+	105, // 264: api.GoBgpService.DeletePolicyAssignment:input_type -> api.DeletePolicyAssignmentRequest
+	107, // 265: api.GoBgpService.ListPolicyAssignment:input_type -> api.ListPolicyAssignmentRequest
+	109, // 266: api.GoBgpService.SetPolicyAssignment:input_type -> api.SetPolicyAssignmentRequest
+	111, // 267: api.GoBgpService.AddRpki:input_type -> api.AddRpkiRequest
+	113, // 268: api.GoBgpService.DeleteRpki:input_type -> api.DeleteRpkiRequest
+	115, // 269: api.GoBgpService.ListRpki:input_type -> api.ListRpkiRequest
+	117, // 270: api.GoBgpService.EnableRpki:input_type -> api.EnableRpkiRequest
+	119, // 271: api.GoBgpService.DisableRpki:input_type -> api.DisableRpkiRequest
+	121, // 272: api.GoBgpService.ResetRpki:input_type -> api.ResetRpkiRequest
+	123, // 273: api.GoBgpService.ListRpkiTable:input_type -> api.ListRpkiTableRequest
+	125, // 274: api.GoBgpService.EnableZebra:input_type -> api.EnableZebraRequest
+	127, // 275: api.GoBgpService.EnableMrt:input_type -> api.EnableMrtRequest
+	129, // 276: api.GoBgpService.DisableMrt:input_type -> api.DisableMrtRequest
+	131, // 277: api.GoBgpService.AddBmp:input_type -> api.AddBmpRequest
+	133, // 278: api.GoBgpService.DeleteBmp:input_type -> api.DeleteBmpRequest
+	135, // 279: api.GoBgpService.ListBmp:input_type -> api.ListBmpRequest
+	215, // 280: api.GoBgpService.SetLogLevel:input_type -> api.SetLogLevelRequest
+	223, // 281: api.GoBgpService.AddTcpAoKeychain:input_type -> api.AddTcpAoKeychainRequest
+	225, // 282: api.GoBgpService.UpdateTcpAoKeychain:input_type -> api.UpdateTcpAoKeychainRequest
+	227, // 283: api.GoBgpService.DeleteTcpAoKeychain:input_type -> api.DeleteTcpAoKeychainRequest
+	229, // 284: api.GoBgpService.ListTcpAoKeychain:input_type -> api.ListTcpAoKeychainRequest
+	29,  // 285: api.GoBgpService.StartBgp:output_type -> api.StartBgpResponse
+	31,  // 286: api.GoBgpService.StopBgp:output_type -> api.StopBgpResponse
+	33,  // 287: api.GoBgpService.GetBgp:output_type -> api.GetBgpResponse
+	35,  // 288: api.GoBgpService.WatchEvent:output_type -> api.WatchEventResponse
+	37,  // 289: api.GoBgpService.AddPeer:output_type -> api.AddPeerResponse
+	39,  // 290: api.GoBgpService.DeletePeer:output_type -> api.DeletePeerResponse
+	41,  // 291: api.GoBgpService.ListPeer:output_type -> api.ListPeerResponse
+	43,  // 292: api.GoBgpService.UpdatePeer:output_type -> api.UpdatePeerResponse
+	45,  // 293: api.GoBgpService.ResetPeer:output_type -> api.ResetPeerResponse
+	47,  // 294: api.GoBgpService.ShutdownPeer:output_type -> api.ShutdownPeerResponse
+	49,  // 295: api.GoBgpService.EnablePeer:output_type -> api.EnablePeerResponse
+	51,  // 296: api.GoBgpService.DisablePeer:output_type -> api.DisablePeerResponse
+	53,  // 297: api.GoBgpService.AddPeerGroup:output_type -> api.AddPeerGroupResponse
+	55,  // 298: api.GoBgpService.DeletePeerGroup:output_type -> api.DeletePeerGroupResponse
+	59,  // 299: api.GoBgpService.ListPeerGroup:output_type -> api.ListPeerGroupResponse
+	57,  // 300: api.GoBgpService.UpdatePeerGroup:output_type -> api.UpdatePeerGroupResponse
+	61,  // 301: api.GoBgpService.AddDynamicNeighbor:output_type -> api.AddDynamicNeighborResponse
+	65,  // 302: api.GoBgpService.ListDynamicNeighbor:output_type -> api.ListDynamicNeighborResponse
+	63,  // 303: api.GoBgpService.DeleteDynamicNeighbor:output_type -> api.DeleteDynamicNeighborResponse
+	67,  // 304: api.GoBgpService.AddPath:output_type -> api.AddPathResponse
+	69,  // 305: api.GoBgpService.DeletePath:output_type -> api.DeletePathResponse
+	72,  // 306: api.GoBgpService.ListPath:output_type -> api.ListPathResponse
+	74,  // 307: api.GoBgpService.AddPathStream:output_type -> api.AddPathStreamResponse
+	76,  // 308: api.GoBgpService.GetTable:output_type -> api.GetTableResponse
+	78,  // 309: api.GoBgpService.AddVrf:output_type -> api.AddVrfResponse
+	80,  // 310: api.GoBgpService.DeleteVrf:output_type -> api.DeleteVrfResponse
+	82,  // 311: api.GoBgpService.ListVrf:output_type -> api.ListVrfResponse
+	84,  // 312: api.GoBgpService.AddPolicy:output_type -> api.AddPolicyResponse
+	86,  // 313: api.GoBgpService.DeletePolicy:output_type -> api.DeletePolicyResponse
+	88,  // 314: api.GoBgpService.ListPolicy:output_type -> api.ListPolicyResponse
+	90,  // 315: api.GoBgpService.SetPolicies:output_type -> api.SetPoliciesResponse
+	92,  // 316: api.GoBgpService.AddDefinedSet:output_type -> api.AddDefinedSetResponse
+	94,  // 317: api.GoBgpService.DeleteDefinedSet:output_type -> api.DeleteDefinedSetResponse
+	96,  // 318: api.GoBgpService.ListDefinedSet:output_type -> api.ListDefinedSetResponse
+	98,  // 319: api.GoBgpService.AddStatement:output_type -> api.AddStatementResponse
+	100, // 320: api.GoBgpService.DeleteStatement:output_type -> api.DeleteStatementResponse
+	102, // 321: api.GoBgpService.ListStatement:output_type -> api.ListStatementResponse
+	104, // 322: api.GoBgpService.AddPolicyAssignment:output_type -> api.AddPolicyAssignmentResponse
+	106, // 323: api.GoBgpService.DeletePolicyAssignment:output_type -> api.DeletePolicyAssignmentResponse
+	108, // 324: api.GoBgpService.ListPolicyAssignment:output_type -> api.ListPolicyAssignmentResponse
+	110, // 325: api.GoBgpService.SetPolicyAssignment:output_type -> api.SetPolicyAssignmentResponse
+	112, // 326: api.GoBgpService.AddRpki:output_type -> api.AddRpkiResponse
+	114, // 327: api.GoBgpService.DeleteRpki:output_type -> api.DeleteRpkiResponse
+	116, // 328: api.GoBgpService.ListRpki:output_type -> api.ListRpkiResponse
+	118, // 329: api.GoBgpService.EnableRpki:output_type -> api.EnableRpkiResponse
+	120, // 330: api.GoBgpService.DisableRpki:output_type -> api.DisableRpkiResponse
+	122, // 331: api.GoBgpService.ResetRpki:output_type -> api.ResetRpkiResponse
+	124, // 332: api.GoBgpService.ListRpkiTable:output_type -> api.ListRpkiTableResponse
+	126, // 333: api.GoBgpService.EnableZebra:output_type -> api.EnableZebraResponse
+	128, // 334: api.GoBgpService.EnableMrt:output_type -> api.EnableMrtResponse
+	130, // 335: api.GoBgpService.DisableMrt:output_type -> api.DisableMrtResponse
+	132, // 336: api.GoBgpService.AddBmp:output_type -> api.AddBmpResponse
+	134, // 337: api.GoBgpService.DeleteBmp:output_type -> api.DeleteBmpResponse
+	136, // 338: api.GoBgpService.ListBmp:output_type -> api.ListBmpResponse
+	216, // 339: api.GoBgpService.SetLogLevel:output_type -> api.SetLogLevelResponse
+	224, // 340: api.GoBgpService.AddTcpAoKeychain:output_type -> api.AddTcpAoKeychainResponse
+	226, // 341: api.GoBgpService.UpdateTcpAoKeychain:output_type -> api.UpdateTcpAoKeychainResponse
+	228, // 342: api.GoBgpService.DeleteTcpAoKeychain:output_type -> api.DeleteTcpAoKeychainResponse
+	230, // 343: api.GoBgpService.ListTcpAoKeychain:output_type -> api.ListTcpAoKeychainResponse
+	285, // [285:344] is the sub-list for method output_type
+	226, // [226:285] is the sub-list for method input_type
+	226, // [226:226] is the sub-list for extension type_name
+	226, // [226:226] is the sub-list for extension extendee
+	0,   // [0:226] is the sub-list for field type_name
 }
 
 func init() { file_api_gobgp_proto_init() }

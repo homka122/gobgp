@@ -25,6 +25,7 @@ import (
 	"net/netip"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -358,22 +359,61 @@ func (s *server) ListPath(r *api.ListPathRequest, stream api.GoBgpService_ListPa
 	return send()
 }
 
+// familyFilter tracks the address families requested by WatchEvent filters of
+// one type. The zero value means no filter of that type was requested.
+type familyFilter struct {
+	all      bool
+	families []bgp.Family // sorted and deduplicated; nil when all is true
+}
+
+func (f *familyFilter) add(family *api.Family) {
+	if f.all {
+		return
+	}
+	if family == nil || family.Afi == api.Family_AFI_UNSPECIFIED && family.Safi == api.Family_SAFI_UNSPECIFIED {
+		f.all = true
+		f.families = nil
+		return
+	}
+	rf := apiutil.ToFamily(family)
+	if i, ok := slices.BinarySearch(f.families, rf); !ok {
+		f.families = slices.Insert(f.families, i, rf)
+	}
+}
+
+func (f familyFilter) active() bool {
+	return f.all || len(f.families) > 0
+}
+
+func (f familyFilter) allows(rf bgp.Family) bool {
+	return f.all || len(f.families) == 0 || slices.Contains(f.families, rf)
+}
+
+func (f familyFilter) equal(other familyFilter) bool {
+	return f.all == other.all && slices.Equal(f.families, other.families)
+}
+
 func (s *server) watchEvent(ctx context.Context, r *api.WatchEventRequest, fn func(*api.WatchEventResponse, time.Time)) error {
 	opts := make([]WatchOption, 0)
 	if r.GetPeer() != nil {
 		opts = append(opts, WatchPeer())
 	}
+	var bestFamilies, adjInFamilies, postPolicyFamilies, eorFamilies familyFilter
 	if t := r.GetTable(); t != nil {
 		for _, filter := range t.Filters {
 			switch filter.Type {
 			case api.WatchEventRequest_Table_Filter_TYPE_BEST:
 				opts = append(opts, WatchBestPath(filter.Init))
+				bestFamilies.add(filter.Family)
 			case api.WatchEventRequest_Table_Filter_TYPE_ADJIN:
 				opts = append(opts, WatchUpdate(filter.Init, filter.PeerAddress, filter.PeerGroup))
+				adjInFamilies.add(filter.Family)
 			case api.WatchEventRequest_Table_Filter_TYPE_POST_POLICY:
 				opts = append(opts, WatchPostUpdate(filter.Init, filter.PeerAddress, filter.PeerGroup))
+				postPolicyFamilies.add(filter.Family)
 			case api.WatchEventRequest_Table_Filter_TYPE_EOR:
 				opts = append(opts, WatchEor(filter.Init))
+				eorFamilies.add(filter.Family)
 			default:
 				return status.Errorf(codes.InvalidArgument, "unknown filter type %s", filter.Type)
 			}
@@ -381,6 +421,15 @@ func (s *server) watchEvent(ctx context.Context, r *api.WatchEventRequest, fn fu
 	}
 	if len(opts) == 0 {
 		return status.Errorf(codes.InvalidArgument, "no events to watch")
+	}
+	// OnPathUpdate gets the paths of both types without telling them apart,
+	// so the two cannot ask for different families.
+	updateFamilies := adjInFamilies
+	if postPolicyFamilies.active() {
+		if adjInFamilies.active() && !adjInFamilies.equal(postPolicyFamilies) {
+			return status.Errorf(codes.InvalidArgument, "adj-in and post-policy filters must have the same address families")
+		}
+		updateFamilies = postPolicyFamilies
 	}
 	// The callbacks run one at a time on the goroutine that calls onQueued
 	// before them, so queuedAt is the time of the event they are handling.
@@ -391,30 +440,31 @@ func (s *server) watchEvent(ctx context.Context, r *api.WatchEventRequest, fn fu
 			Timestamp: tspb.New(queuedAt),
 		}}}, when)
 	}
+	sendPaths := func(allowed familyFilter, pathList []*apiutil.Path, timestamp time.Time) {
+		paths := make([]*api.Path, 0, r.BatchSize)
+		for _, path := range pathList {
+			if !allowed.allows(path.Family) {
+				continue
+			}
+			paths = append(paths, toPathApi(path, false, false, false))
+			if r.BatchSize > 0 && len(paths) > int(r.BatchSize) {
+				simpleSend(paths, timestamp)
+				paths = make([]*api.Path, 0, r.BatchSize)
+			}
+		}
+		simpleSend(paths, timestamp)
+	}
 	err := s.bgpServer.watchEventQueued(ctx, WatchEventMessageCallbacks{
 		OnPathUpdate: func(pathList []*apiutil.Path, timestamp time.Time) {
-			paths := make([]*api.Path, 0, r.BatchSize)
-			for _, path := range pathList {
-				paths = append(paths, toPathApi(path, false, false, false))
-				if r.BatchSize > 0 && len(paths) > int(r.BatchSize) {
-					simpleSend(paths, timestamp)
-					paths = make([]*api.Path, 0, r.BatchSize)
-				}
-			}
-			simpleSend(paths, timestamp)
+			sendPaths(updateFamilies, pathList, timestamp)
 		},
 		OnBestPath: func(pathList []*apiutil.Path, timestamp time.Time) {
-			pl := make([]*api.Path, 0, r.BatchSize)
-			for _, path := range pathList {
-				pl = append(pl, toPathApi(path, false, false, false))
-				if r.BatchSize > 0 && len(pl) > int(r.BatchSize) {
-					simpleSend(pl, timestamp)
-					pl = make([]*api.Path, 0, r.BatchSize)
-				}
-			}
-			simpleSend(pl, timestamp)
+			sendPaths(bestFamilies, pathList, timestamp)
 		},
 		OnPathEor: func(path *apiutil.Path, timestamp time.Time) {
+			if !eorFamilies.allows(path.Family) {
+				return
+			}
 			p := toPathApi(path, false, false, false)
 			simpleSend([]*api.Path{p}, timestamp)
 		},
